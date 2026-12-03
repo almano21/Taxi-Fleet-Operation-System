@@ -1,0 +1,46 @@
+TUDENGITAKSO Release 4 Verification Evidence
+Recorded: 3 December 2026
+
+Build
+Command: make clean && make
+Compiler flags: -std=c99 -Wall -Wextra -g
+Observed: All modules compiled and linked successfully without warnings or errors.
+
+E3 — Payment, cancellation, completion and driver status regression
+Setup: Started with Karl status 2 (en route) and Gustavo status 3 (unavailable). Registered a demo client and linked a fictional card.
+1. Booked TalTech Main Building (1) to Tallinn Airport (5).
+   Observed: Karl was assigned; distance 9.2 km; fare 11.70 EUR; booking remained unpaid.
+2. Entered 1x, 2, 01 and then 0 at the payment prompt.
+   Observed: 1x, 2 and 01 were rejected and the prompt repeated. Input 0 produced “Payment failed. Your trip remains booked and unpaid.”
+3. Cancelled the unpaid booking and checked the report.
+   Observed: Cancellation charged nothing, restored Karl to status 2, and left both trip counts and revenue at zero. Gustavo remained status 3.
+4. Booked the route again, paid successfully, completed it, then attempted completion again.
+   Observed: Karl was assigned. The report remained at zero before completion. Completion produced one trip and 11.70 EUR; the repeated completion reported no current trip.
+5. Viewed the final report and driver status.
+   Observed: Karl was free (status 1) with 1 trip and 11.70 EUR. Gustavo remained unavailable (status 3) with 0 trips and 0.00 EUR. Fleet total was 1 trip and 11.70 EUR.
+
+E4 — Extended startup restoration
+After exiting E3, started the application again and viewed the administrator report.
+Observed: 2 driver records loaded; the report still showed Karl with 1 completed trip and 11.70 EUR.
+
+E5 — Malformed main-menu value
+At the main menu, entered 3x followed by 0.
+Observed: 3x was rejected as one malformed line. The prompt repeated, and 0 exited normally without leftover characters affecting input.
+
+E6 — Malformed order-time and location input
+At the hour prompt, entered 12x followed by 12; at the pickup prompt, entered 1x followed by 1. Then supplied valid minute and destination values.
+Observed: Both malformed lines were rejected and their prompts repeated. The valid values were accepted and the booking used them.
+
+E7 — Dynamic-array resize and startup restoration
+In a separate clean test copy, added TestDriver (ID 3) with six valid distances.
+Observed: Capacity grew from 2 to 4; Karl, Gustavo and TestDriver remained intact. After restarting, all 3 records loaded and displayed correctly.
+
+Evidence files
+- r4_regression_output.txt: complete E3 transcript.
+- r4_restart_output.txt: complete E4 transcript.
+- r4_malformed_menu_input.txt: E5 transcript.
+- r4_input_fields.txt: E6 transcript.
+- r4_resize_output.txt and r4_resize_restart_output.txt: E7 transcripts.
+
+Result
+All listed Release 4 checks passed. These results cover the stated scenarios only; they do not claim exhaustive testing of every input, allocation failure, or file-system failure.

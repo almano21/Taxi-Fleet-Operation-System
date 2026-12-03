@@ -1,0 +1,39 @@
+Driver list was full: capacity grew from 2 to 4.
+Loaded 3 drivers from drivers.csv.
+
+---- TUDENGITAKSO ----
+1. Create an account
+2. Link a bank card
+3. Order a taxi
+4. Manage current trip
+5. View fleet report (cumulative)
+6. Fleet administration
+0. Exit
+Choose an option: Administrator login required.
+Enter admin ID: Enter admin password: 
+--- FLEET ADMINISTRATION ---
+1. View driver status
+2. Change driver status
+3. Add a driver
+0. Return to main menu
+Choose an option: 
+--- DRIVER STATUS ---
+1 = Free
+2 = Busy / en route
+3 = Busy / unavailable, including reserved
+Stored drivers: 3 (allocated capacity: 4)
+ID   Name                Status  Trips  Revenue
+1    Karl                1       1      11.70 EUR
+2    Gustavo             3       0      0.00 EUR
+3    TestDriver          1       0      0.00 EUR
+
+---- TUDENGITAKSO ----
+1. Create an account
+2. Link a bank card
+3. Order a taxi
+4. Manage current trip
+5. View fleet report (cumulative)
+6. Fleet administration
+0. Exit
+Choose an option: Program closed. Thank you for using TUDENGITAKSO!
+Driver data saved to drivers.csv.
