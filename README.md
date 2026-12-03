@@ -22,10 +22,10 @@ TUDENGITAKSO is a console application for TalTech students travelling between si
 ### Release 2
 
 - [Release 2 SRS](docs/R2/SRS-R2_Updated.docx)
-- [Release 2 flowchart](docs/R2/ScenarioFlowchart-R2%20_Updated.pdf)
+- [Release 2 flowchart](docs/R2/ScenarioFlowchart-R2_Updated.pdf)
 - [Release 2 booking/payment test evidence](docs/R2/TUDENGITAKSO_R2_Test_Evidence_2026-10-21.txt)
 - [Release 2 fleet test evidence](docs/R2/TUDENGITAKSO_R2_Fleet_Test_Evidence_2026-10-21.txt)
-- `docs/Code.c` is the Release 2 single-file implementation.
+- [Release 2 single-file implementation](docs/Code.c).
 
 ### Release 3
 
@@ -33,6 +33,19 @@ R3 separates the program into C modules built with a Makefile. It reads and save
 
 - [Release 3 SRS](docs/SRS-R3_Updated.docx)
 - [Release 3 test evidence summary](docs/R3_Test_Evidence.txt)
+- [Release 3 raw test logs](docs/R3/)
+
+### Release 4
+
+R4 selects the Extended level. The driver collection and cumulative driver statistics are restored from `drivers.csv` at startup and saved on exit. Numeric input is validated as a complete line, so values such as `1x` are rejected and payment accepts only a single `0` or `1`.
+
+- [Release 4 SRS (Word)](docs/SRS-R4_Updated.docx)
+- [Release 4 SRS (PDF)](docs/SRS-R4_Updated.pdf)
+- [Software Development Completion Report (Word)](docs/R4/SW_Development_Completion_Report.docx)
+- [Software Development Completion Report (PDF)](docs/R4/SW_Development_Completion_Report.pdf)
+- [Completion report (editable Markdown)](docs/R4/SW_Development_Completion_Report.md)
+- [R4 test evidence summary](docs/R4/R4_Test_Evidence.txt)
+- [R4 test transcripts](docs/R4/)
 
 ## Build and Run
 
@@ -49,7 +62,7 @@ On Windows, run these commands in a terminal with GCC and Make installed. The te
 ## Module Structure
 
 - `main.c`: program startup, data loading/saving, and memory cleanup.
-- `menu.c`: client and administrator menus.
+- `menu.c`: client and administrator menus with complete-line input validation.
 - `trip.c`: booking validation, locations, distance lookup, and fare calculation.
 - `driver.c`: driver selection and dynamic driver-array allocation/resizing.
 - `admin.c`: administrator authentication and fleet-change permissions.
@@ -69,6 +82,18 @@ The files group related responsibilities so changes to one area are easier to lo
 - Validation: a `nan` distance was rejected both when adding a driver and when loading `drivers.csv`; the unreadable input file was preserved. File write/close failures now return an error to the caller.
 
 See [R3 verification evidence](docs/R3_Test_Evidence.txt) for the test sequence and results. The raw console logs and generated trip log are in [`docs/R3`](docs/R3/).
+
+## R4 Metrics and Checks
+
+- C functions: 26, including `main` and the input helpers.
+- R4 defect fixed: numeric prompts now validate complete lines, preventing a valid numeric prefix followed by extra characters from being accepted.
+- Build: `make clean && make` passed with GCC using `-std=c99 -Wall -Wextra -g`, with no warnings.
+- Payment regression: `1x`, `2`, and `01` were rejected and prompted again; `0` left the booking unpaid.
+- Cancellation/completion: cancellation restored Karl's en-route status; a later successful trip added EUR 11.70 exactly once and made Karl free. Repeating completion changed nothing.
+- Persistence: the same report was restored after restart.
+- Dynamic memory: a third driver grew array capacity from 2 to 4; all three records loaded after restart.
+
+See [R4 verification evidence](docs/R4/R4_Test_Evidence.txt) for detailed scenarios and outputs.
 
 ### Raw R3 console evidence
 

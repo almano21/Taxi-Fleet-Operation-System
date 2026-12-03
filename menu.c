@@ -1,5 +1,195 @@
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
+#include <errno.h>
+#include <limits.h>
+#include <ctype.h>
+#include <math.h>
+
+#define INPUT_LINE_SIZE 128
+
+/* Read one complete line, discarding overlong input to protect the next prompt. */
+static int readInputLine(const char* prompt, char* line, size_t lineSize)
+{
+    size_t length;
+    int character;
+
+    printf("%s", prompt);
+    fflush(stdout);
+    if (fgets(line, (int)lineSize, stdin) == NULL)
+    {
+        return 0;
+    }
+
+    length = strlen(line);
+    if (length > 0 && line[length - 1] == '\n')
+    {
+        line[--length] = '\0';
+        if (length > 0 && line[length - 1] == '\r')
+        {
+            line[--length] = '\0';
+        }
+    }
+    else if (!feof(stdin))
+    {
+        while ((character = getchar()) != '\n' && character != EOF) { }
+        return -1;
+    }
+    return 1;
+}
+
+static int readIntInput(const char* prompt, int* value)
+{
+    char line[INPUT_LINE_SIZE];
+    while (1)
+    {
+        char* start;
+        char* end;
+        long parsed;
+        int result = readInputLine(prompt, line, sizeof line);
+        if (result == 0) return 0;
+        if (result < 0)
+        {
+            printf("Invalid input. Enter one whole number on a line.\n");
+            continue;
+        }
+        start = line;
+        while (isspace((unsigned char)*start)) start++;
+        errno = 0;
+        parsed = strtol(start, &end, 10);
+        while (isspace((unsigned char)*end)) end++;
+        if (start == end || *end != '\0' || errno == ERANGE ||
+            parsed < INT_MIN || parsed > INT_MAX)
+        {
+            printf("Invalid input. Enter one whole number on a line.\n");
+            continue;
+        }
+        *value = (int)parsed;
+        return 1;
+    }
+}
+
+static int readLongLongInput(const char* prompt, long long* value)
+{
+    char line[INPUT_LINE_SIZE];
+    while (1)
+    {
+        char* start;
+        char* end;
+        long long parsed;
+        int result = readInputLine(prompt, line, sizeof line);
+        if (result == 0) return 0;
+        if (result < 0)
+        {
+            printf("Invalid input. Enter one whole number on a line.\n");
+            continue;
+        }
+        start = line;
+        while (isspace((unsigned char)*start)) start++;
+        errno = 0;
+        parsed = strtoll(start, &end, 10);
+        while (isspace((unsigned char)*end)) end++;
+        if (start == end || *end != '\0' || errno == ERANGE)
+        {
+            printf("Invalid input. Enter one whole number on a line.\n");
+            continue;
+        }
+        *value = parsed;
+        return 1;
+    }
+}
+
+static int readDoubleInput(const char* prompt, double* value)
+{
+    char line[INPUT_LINE_SIZE];
+    while (1)
+    {
+        char* start;
+        char* end;
+        double parsed;
+        int result = readInputLine(prompt, line, sizeof line);
+        if (result == 0) return 0;
+        if (result < 0)
+        {
+            printf("Invalid input. Enter one number on a line.\n");
+            continue;
+        }
+        start = line;
+        while (isspace((unsigned char)*start)) start++;
+        errno = 0;
+        parsed = strtod(start, &end);
+        while (isspace((unsigned char)*end)) end++;
+        if (start == end || *end != '\0' || errno == ERANGE || !isfinite(parsed))
+        {
+            printf("Invalid input. Enter one finite number on a line.\n");
+            continue;
+        }
+        *value = parsed;
+        return 1;
+    }
+}
+
+static int readPaymentChoice(const char* prompt, int* value)
+{
+    char line[INPUT_LINE_SIZE];
+    while (1)
+    {
+        char* start;
+        char* end;
+        int result = readInputLine(prompt, line, sizeof line);
+        if (result == 0) return 0;
+        if (result < 0)
+        {
+            printf("Invalid option. Enter only 1 or 0.\n");
+            continue;
+        }
+        start = line;
+        while (isspace((unsigned char)*start)) start++;
+        end = start + strlen(start);
+        while (end > start && isspace((unsigned char)end[-1])) end--;
+        if (end == start + 1 && (*start == '0' || *start == '1'))
+        {
+            *value = *start - '0';
+            return 1;
+        }
+        printf("Invalid option. Enter only 1 or 0.\n");
+    }
+}
+
+static int readWordInput(const char* prompt, char* value, size_t valueSize)
+{
+    char line[INPUT_LINE_SIZE];
+    while (1)
+    {
+        size_t length;
+        size_t i;
+        int result = readInputLine(prompt, line, sizeof line);
+        if (result == 0) return 0;
+        if (result < 0)
+        {
+            printf("Invalid input. Enter one word within the allowed length.\n");
+            continue;
+        }
+        length = strlen(line);
+        if (length == 0 || length >= valueSize)
+        {
+            printf("Invalid input. Enter one word within the allowed length.\n");
+            continue;
+        }
+        for (i = 0; i < length; i++)
+        {
+            if (isspace((unsigned char)line[i])) break;
+        }
+        if (i != length)
+        {
+            printf("Invalid input. Enter one word without spaces.\n");
+            continue;
+        }
+        memcpy(value, line, length + 1);
+        return 1;
+    }
+}
+
 #include "menu.h"
 #include "trip.h"
 #include "driver.h"
@@ -71,10 +261,8 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
             "6. Fleet administration\n"
             "0. Exit\n");
 
-        printf("Choose an option: ");
-        if (scanf_s("%d", &mainMenuChoice) != 1)
+        if (!readIntInput("Choose an option: ", &mainMenuChoice))
         {
-            printf("Invalid input or input ended. Please restart the program.\n");
             return 1;
         }
 
@@ -94,17 +282,13 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                 long long enteredStudentID;
                 long long enteredPhone;
 
-                printf("Enter the 12 digits between S and M (first digit 1-9): ");
-                if (scanf_s("%lld", &enteredStudentID) != 1)
+                if (!readLongLongInput("Enter the 12 digits between S and M (first digit 1-9): ", &enteredStudentID))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
 
-                printf("Enter your phone number: 372 followed by 8 digits: ");
-                if (scanf_s("%lld", &enteredPhone) != 1)
+                if (!readLongLongInput("Enter your phone number: 372 followed by 8 digits: ", &enteredPhone))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
 
@@ -136,10 +320,8 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
             }
             else
             {
-                printf("Enter 1 to link a demo bank card or 0 to cancel: ");
-                if (scanf_s("%d", &cardLinkChoice) != 1)
+                if (!readIntInput("Enter 1 to link a demo bank card or 0 to cancel: ", &cardLinkChoice))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
 
@@ -149,22 +331,16 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                     int enteredMonth;
                     int enteredYear;
 
-                    printf("Enter a fictional 16-digit card number: ");
-                    if (scanf_s("%lld", &enteredCardNumber) != 1)
+                    if (!readLongLongInput("Enter a fictional 16-digit card number: ", &enteredCardNumber))
                     {
-                        printf("Invalid input or input ended. Please restart the program.\n");
                         return 1;
                     }
-                    printf("Enter the expiry month (1-12): ");
-                    if (scanf_s("%d", &enteredMonth) != 1)
+                    if (!readIntInput("Enter the expiry month (1-12): ", &enteredMonth))
                     {
-                        printf("Invalid input or input ended. Please restart the program.\n");
                         return 1;
                     }
-                    printf("Enter the expiry year (2026-2036): ");
-                    if (scanf_s("%d", &enteredYear) != 1)
+                    if (!readIntInput("Enter the expiry year (2026-2036): ", &enteredYear))
                     {
-                        printf("Invalid input or input ended. Please restart the program.\n");
                         return 1;
                     }
 
@@ -222,16 +398,12 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                 int locationResult;
                 int selectedDriverID;
 
-                printf("Enter the order hour (0-23): ");
-                if (scanf_s("%d", &enteredHour) != 1)
+                if (!readIntInput("Enter the order hour (0-23): ", &enteredHour))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
-                printf("Enter the order minute (0-59): ");
-                if (scanf_s("%d", &enteredMinute) != 1)
+                if (!readIntInput("Enter the order minute (0-59): ", &enteredMinute))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
 
@@ -250,16 +422,12 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                     "5. Tallinn Airport\n"
                     "6. IKEA Tallinn\n");
 
-                printf("Choose the pickup location: ");
-                if (scanf_s("%d", &enteredPickup) != 1)
+                if (!readIntInput("Choose the pickup location: ", &enteredPickup))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
-                printf("Choose the destination: ");
-                if (scanf_s("%d", &enteredDestination) != 1)
+                if (!readIntInput("Choose the destination: ", &enteredDestination))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
 
@@ -315,10 +483,8 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                 "3. Cancel booking\n"
                 "0. Return to main menu\n");
 
-            printf("Choose an option: ");
-            if (scanf_s("%d", &currentTripMenu) != 1)
+            if (!readIntInput("Choose an option: ", &currentTripMenu))
             {
-                printf("Invalid input or input ended. Please restart the program.\n");
                 return 1;
             }
 
@@ -341,11 +507,8 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                     else
                     {
                         printf("%.2f EUR\n", trip->fare);
-                        printf("Enter 1 to simulate successful payment or 0 to simulate failure: ");
-
-                        if (scanf_s("%d", &paymentChoice) != 1)
+                        if (!readPaymentChoice("Enter 1 to simulate successful payment or 0 to simulate failure: ", &paymentChoice))
                         {
-                            printf("Invalid input or input ended. Please restart the program.\n");
                             return 1;
                         }
 
@@ -418,16 +581,12 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
             int enteredPassword;
 
             printf("Administrator login required.\n");
-            printf("Enter admin ID: ");
-            if (scanf_s("%lld", &enteredID) != 1)
+            if (!readLongLongInput("Enter admin ID: ", &enteredID))
             {
-                printf("Invalid input or input ended. Please restart the program.\n");
                 return 1;
             }
-            printf("Enter admin password: ");
-            if (scanf_s("%d", &enteredPassword) != 1)
+            if (!readIntInput("Enter admin password: ", &enteredPassword))
             {
-                printf("Invalid input or input ended. Please restart the program.\n");
                 return 1;
             }
 
@@ -464,17 +623,13 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
 
             printf("Administrator login required.\n");
 
-            printf("Enter admin ID: ");
-            if (scanf_s("%lld", &enteredID) != 1)
+            if (!readLongLongInput("Enter admin ID: ", &enteredID))
             {
-                printf("Invalid input or input ended. Please restart the program.\n");
                 return 1;
             }
 
-            printf("Enter admin password: ");
-            if (scanf_s("%d", &enteredPassword) != 1)
+            if (!readIntInput("Enter admin password: ", &enteredPassword))
             {
-                printf("Invalid input or input ended. Please restart the program.\n");
                 return 1;
             }
 
@@ -489,10 +644,8 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                 printf("3. Add a driver\n");
                 printf("0. Return to main menu\n");
 
-                printf("Choose an option: ");
-                if (scanf_s("%d", &fleetMenuChoice) != 1)
+                if (!readIntInput("Choose an option: ", &fleetMenuChoice))
                 {
-                    printf("Invalid input or input ended. Please restart the program.\n");
                     return 1;
                 }
 
@@ -519,17 +672,12 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                     }
                     else
                     {
-                        printf("Enter driver ID (1-%d): ", *driverCount);
-                        if (scanf_s("%d", &adminDriverID) != 1)
-                        {
-                            printf("Invalid input or input ended. Please restart the program.\n");
-                            return 1;
-                        }
+                        char driverIDPrompt[64];
+                        snprintf(driverIDPrompt, sizeof driverIDPrompt, "Enter driver ID (1-%d): ", *driverCount);
+                        if (!readIntInput(driverIDPrompt, &adminDriverID)) return 1;
 
-                        printf("Enter new status (1 = Free, 2 = Busy/en route, 3 = Unavailable): ");
-                        if (scanf_s("%d", &newDriverStatus) != 1)
+                        if (!readIntInput("Enter new status (1 = Free, 2 = Busy/en route, 3 = Unavailable): ", &newDriverStatus))
                         {
-                            printf("Invalid input or input ended. Please restart the program.\n");
                             return 1;
                         }
                         if (adminDriverID >= 1 && adminDriverID <= *driverCount &&
@@ -560,29 +708,17 @@ int runMainMenu(struct Driver** driverArray, int* driverCount,
                         struct Driver newDriver;
                         int distancesValid = 1;
 
-                        printf("Enter the driver's first name (max %d letters, no spaces or commas): ",
-                            DRIVER_NAME_SIZE - 1);
-                        int nameInputResult;
-#ifdef _MSC_VER
-                        nameInputResult = scanf_s("%19s", newDriver.name,
-                            (unsigned)sizeof newDriver.name);
-#else
-                        nameInputResult = scanf("%19s", newDriver.name);
-#endif
-                        if (nameInputResult != 1)
+                        if (!readWordInput("Enter the driver's first name (one word, max 19 letters): ",
+                            newDriver.name, sizeof newDriver.name))
                         {
-                            printf("Invalid input or input ended. Please restart the program.\n");
                             return 1;
                         }
 
                         for (int i = 0; i < LOCATION_COUNT; i++)
                         {
-                            printf("Distance from the driver to location %d (0-50 km): ", i + 1);
-                            if (scanf_s("%lf", &newDriver.pickupDistances[i]) != 1)
-                            {
-                                printf("Invalid input or input ended. Please restart the program.\n");
-                                return 1;
-                            }
+                            char distancePrompt[80];
+                            snprintf(distancePrompt, sizeof distancePrompt, "Distance from the driver to location %d (0-50 km): ", i + 1);
+                            if (!readDoubleInput(distancePrompt, &newDriver.pickupDistances[i])) return 1;
                             if (!(newDriver.pickupDistances[i] >= 0.0 &&
                                 newDriver.pickupDistances[i] <= 50.0))
                             {
