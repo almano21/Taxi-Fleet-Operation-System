@@ -48,17 +48,7 @@ The integrated registration, booking, driver assignment, simulated payment, canc
 
 The project remains intentionally small: it uses fixed locations, simulated driver distances, one student profile per run and fictional card details. It has no real payment processing or live location services. Client and card data are session-only. The recorded tests do not cover every possible file-system or allocation failure.
 
-## 6. Live demonstration plan
-
-1. Start the application and show driver records restored from `drivers.csv`.
-2. Register a demo student and link fictional card details.
-3. In fleet administration, set Karl to en route and Gustavo to unavailable.
-4. Book TalTech Main Building to Tallinn Airport and show Karl, 9.2 km and €11.70.
-5. At payment, enter `1x` and show it is rejected. Enter `0`, cancel the booking and show Karl restored and the report unchanged.
-6. Book the same route again, pay successfully, complete it, and show one trip / €11.70. Attempt completion again and show that totals do not increase.
-7. Exit and restart; show that the report is restored from the CSV file.
-
-## 7. Submission files
+## 6. Submission files
 
 - `README.md`: build instructions, module overview, release links and R4 metrics.
 - `docs/SRS-R4_Updated.docx` and `.pdf`: updated existing SRS sections and recorded test results.
@@ -66,3 +56,4 @@ The project remains intentionally small: it uses fixed locations, simulated driv
 - `docs/R4/r4_*.txt`: raw transcripts for regression, restart, input validation and dynamic-array checks.
 - The `.c` and `.h` files and `Makefile`: program source and build instructions.
 - `drivers.csv`: clean sample driver records. `trip_log.csv` is created/appended when trips complete.
+
